@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: exam-broadcast
+  jackson:
+    time-zone: GMT+8
+server:
+  port: 8080
+exam:
+  db:
+    path: data/broadcast.db
+  audio:
+    enabled: true          # false 时走界面回执路径（不自动播放）
+  scheduler:
+    auto-start: true       # 启动后立即开调度线程；演练/测试可关掉
+    lock-path: data/.instance.lock
+  preflight:
+    required: true         # true=启动后锁住，四项自检全勾才待命

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>考场播音控制台</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div class="shell">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">R</div><div class="brand-txt">考场播音控制台<small>Exam Broadcast</small></div></div>
+    <nav id="nav">
+      <button class="navi on" data-screen="A"><span class="navi-ico">▦</span>总览看板</button>
+      <button class="navi" data-screen="B"><span class="navi-ico">▤</span>播放日程</button>
+      <button class="navi" data-screen="C"><span class="navi-ico">◷</span>科目集合</button>
+      <button class="navi" data-screen="D"><span class="navi-ico">▣</span>播音方案</button>
+      <button class="navi" data-screen="E"><span class="navi-ico">♪</span>音乐素材</button>
+      <button class="navi" data-screen="F"><span class="navi-ico">≡</span>运行日志</button>
+      <button class="navi" data-screen="G"><span class="navi-ico">◈</span>考场终端</button>
+    </nav>
+    <div class="side-foot">
+      <div class="avatar">管</div>
+      <div><div class="foot-name">广播管理员</div><div class="foot-sub" id="owner-tag">本机实例</div></div>
+    </div>
+  </aside>
+
+  <!-- 右侧 -->
+  <div class="main">
+    <header class="topbar">
+      <div class="top-title"><h1 id="screen-title">总览看板</h1><span id="clock">--</span></div>
+      <div class="top-actions">
+        <span class="pill" id="pill-run"><i></i><span>检测中</span></span>
+        <span class="pill" id="pill-gate"><i></i><span>自检</span></span>
+        <button class="btn ghost sm" id="btn-refresh">刷新数据</button>
+      </div>
+    </header>
+
+    <!-- 门禁提示条：未 ready 时常驻，不能关掉 -->
+    <div class="gate-bar" id="gate-bar">
+      <div class="gate-icon">!</div>
+      <div class="gate-text"><b>调度已锁定</b><span id="gate-reason">未完成开机自检，所有节点不会自动播放。请到「总览看板」完成四项确认。</span></div>
+      <button class="btn primary sm" data-goto="A">前往自检</button>
+    </div>
+
+    <main id="content">
+      <!-- ========== A 总览看板 ========== -->
+      <section class="screen on" data-screen="A">
+        <div class="stats" id="stat-cards"></div>
+
+        <div class="cols a-cols">
+          <div class="card status-card">
+            <div class="card-head"><h2>当前播音状态</h2><span class="badge live" id="live-badge">待命</span></div>
+            <div class="now-playing" id="now-playing">
+              <div class="np-label">正在播放</div>
+              <div class="np-title" id="np-title">暂无播放</div>
+              <div class="np-sub" id="np-sub">等待下一个节点触发</div>
+              <div class="progress"><i id="np-progress" style="width:0%"></i></div>
+            </div>
+            <div class="kv-row">
+              <div class="kv"><span>当前日程</span><b id="cur-schedule">未选择</b></div>
+              <div class="kv"><span>系统状态</span><b id="cur-state">--</b></div>
+            </div>
+            <div class="divider"></div>
+            <div class="card-head"><h2>即将触发</h2><span class="hint" id="upcoming-hint"></span></div>
+            <div class="list" id="upcoming-list"></div>
+            <div class="divider"></div>
+            <div class="control-row">
+              <button class="btn ghost" id="btn-pause">暂停调度</button>
+              <button class="btn ghost" id="btn-resume">恢复调度</button>
+              <button class="btn danger" id="btn-emergency">应急广播</button>
+            </div>
+            <div class="control-row sub">
+              <button class="btn outline sm" id="btn-fire">手动触发选中节点</button>
+              <button class="btn outline sm" id="btn-skip">跳过选中节点</button>
+              <button class="btn outline sm" id="btn-report-ok">回执成功</button>
+              <button class="btn outline sm" id="btn-report-fail">回执失败</button>
+            </div>
+            <p class="tip">手动触发后必须回执，否则节点会卡在未完成状态。后端直连播放时会自动回执。</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>开机自检 · 四项确认</h2><button class="btn outline sm" id="btn-gate-reset">重新自检</button></div>
+            <p class="tip">自动检查给出建议；<b>人工勾选才是最终确认</b>。自动检查未过的项，勾选也不生效。</p>
+            <div id="check-list" class="check-list"></div>
+            <div class="gate-status" id="gate-status"></div>
+            <div class="divider"></div>
+            <div class="card-head"><h2>今日日程</h2><button class="btn outline sm" data-goto="B">管理日程</button></div>
+            <div class="list" id="today-list"></div>
+          </div>
+        </div>
+
+        <div class="card event-card">
+          <div class="card-head"><h2>实时事件 · 直播推送</h2><span><span class="badge warn" id="sse-badge">连接中…</span> <span class="hint">最新 12 条</span></span></div>
+          <div class="events" id="event-list"></div>
+        </div>
+      </section>
+
+      <!-- ========== B 播放日程 ========== -->
+      <section class="screen" data-screen="B">
+        <div class="toolbar">
+          <div class="toolbar-left"><h2>日程列表</h2><span class="hint" id="sched-count"></span></div>
+          <button class="btn primary" id="btn-new-schedule">+ 新建日程</button>
+        </div>
+        <div class="card">
+          <div class="table-head sched-grid">
+            <span>日期</span><span>开考时间</span><span>日程名称</span><span>科目集合</span><span>节点</span><span>操作</span>
+          </div>
+          <div id="schedule-rows" class="table-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>待触发行</h2><span class="hint">选择日程查看，状态由 result 字段决定</span></div>
+          <div class="toolbar compact"><select id="schedule-select" class="select"></select><button class="btn outline sm" id="btn-regenerate">重建待触发行</button></div>
+          <div class="table-head state-grid">
+            <span>计划时刻</span><span>节点</span><span>音量</span><span>素材</span><span>状态</span><span>操作</span>
+          </div>
+          <div id="state-rows" class="table-body"></div>
+        </div>
+      </section>
+
+      <!-- ========== C 科目集合 ========== -->
+      <section class="screen" data-screen="C">
+        <div class="cols c-cols">
+          <div class="card">
+            <div class="card-head"><h2>科目集合</h2><button class="btn primary sm" id="btn-new-collection">+ 新建</button></div>
+            <div class="list" id="collection-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 id="timeline-title">播音时间轴</h2><span class="hint">T=0 为开考时刻</span></div>
+            <div class="timeline" id="timeline"></div>
+            <div class="divider"></div>
+            <div class="card-head"><h2>新增节点</h2><span class="hint">改完节点需重建待触发行</span></div>
+            <div class="form-grid">
+              <label>偏移（秒，负数为考前）<input type="number" id="node-offset" value="-300"></label>
+              <label>节点名称<input type="text" id="node-title" placeholder="例：考前5分钟提醒"></label>
+              <label>素材<select id="node-media"></select></label>
+              <label>音量<input type="number" id="node-volume" value="80" min="0" max="100"></label>
+              <label>淡入淡出（秒）<input type="number" id="node-fade" value="0" min="0" step="0.5"></label>
+              <label>播放终端<select id="node-machine"><option value="">本机播放</option></select></label>
+              <label>排序<input type="number" id="node-order" value="0"></label>
+            </div>
+            <button class="btn primary" id="btn-add-node">添加节点</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== D 播音方案 ========== -->
+      <section class="screen" data-screen="D">
+        <div class="card">
+          <div class="card-head"><h2>播音方案</h2><span class="badge">配置视图</span></div>
+          <p class="tip">当前版本用「科目集合 + 日程」直接构成方案：一个集合就是一套节点时间轴，建日程时选定集合即完成应用。</p>
+          <div id="plan-cards" class="plan-grid"></div>
+        </div>
+      </section>
+
+      <!-- ========== E 音乐素材 ========== -->
+      <section class="screen" data-screen="E">
+        <div class="toolbar">
+          <div class="toolbar-left"><input type="text" id="media-search" class="input" placeholder="搜索素材名称…"><span class="hint" id="media-count"></span></div>
+          <div class="toolbar-left">
+            <button class="btn ghost" id="btn-gen-beep">生成提示音</button>
+            <button class="btn primary" id="btn-new-media">+ 登记素材</button>
+          </div>
+        </div>
+        <div class="card"><div id="media-rows" class="list"></div></div>
+      </section>
+
+      <!-- ========== F 运行日志 ========== -->
+      <section class="screen" data-screen="F">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <select id="log-days" class="select"><option value="1">近 1 天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+            <select id="log-status" class="select">
+              <option value="all">全部状态</option><option value="success">成功</option>
+              <option value="failed">失败</option><option value="skipped">跳过</option><option value="manual">手动</option>
+            </select>
+          </div>
+          <button class="btn ghost" id="btn-export-log">导出 CSV</button>
+        </div>
+        <div class="card">
+          <div class="table-head log-grid"><span>时间</span><span>类别</span><span>摘要</span><span>详情</span><span>状态</span></div>
+          <div id="log-rows" class="table-body"></div>
+        </div>
+      </section>
+
+      <!-- ========== G 考场终端 ========== -->
+      <section class="screen" data-screen="G">
+        <div class="toolbar">
+          <div class="toolbar-left"><h2>考场终端（agent）</h2><span class="hint" id="agent-hint">终端开机自动上线，心跳 30 秒内视为在线</span></div>
+          <button class="btn ghost" id="btn-agent-refresh">刷新终端</button>
+        </div>
+        <div class="card">
+          <div class="table-head agent-grid">
+            <span>终端ID</span><span>名称</span><span>考场</span><span>状态</span><span>待播指令</span><span>最后心跳</span><span>当前任务</span>
+          </div>
+          <div id="agent-rows" class="table-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>终端接入说明</h2></div>
+          <p class="tip">每台考场机运行 agent：指定不同的 --machine 终端ID；在 C 屏新增节点时选对应「播放终端」，节点即下发到该机播放，播完自动回执。留空则本机播放。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="mask" id="mask" hidden>
+  <div class="dialog">
+    <div class="dialog-head"><h3 id="dlg-title">标题</h3><button class="dlg-close" id="dlg-close">×</button></div>
+    <div class="dialog-body" id="dlg-body"></div>
+    <div class="dialog-foot"><button class="btn ghost" id="dlg-cancel">取消</button><button class="btn primary" id="dlg-ok">确定</button></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<audio id="player" preload="none"></audio>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

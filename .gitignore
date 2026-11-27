@@ -1,0 +1,34 @@
+# 构建产物
+target/
+dist/
+*.jar
+*.class
+
+# 运行数据（含数据库、素材、缓存、锁文件）
+data/
+agent-cache/
+*.db
+*.db-journal
+*.lock
+
+# IDE 本地配置（写死本机 JDK 路径，换机会爆红）
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+
+# Maven shade 生成的中间 pom
+dependency-reduced-pom.xml
+
+# 音频素材与日志
+*.wav
+*.mp3
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
